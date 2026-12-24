@@ -110,6 +110,8 @@ research-output/can-this-workflow-be-audited/
 └── manifest.json
 ```
 
+The folder is named after the question, in any script. Names over 60 characters are shortened and end in a short hash, so long questions with the same beginning get separate folders. Asking the same question again writes to the same folder.
+
 With one provider the synthesis is `04-synthesis.md`. The comparison needs at least two providers.
 
 The synthesis from a real run, with two Mistral models answering three perspectives each (the full files are in [`docs/example-live-mistral`](docs/example-live-mistral)):
@@ -137,7 +139,7 @@ The OpenAI, Groq and Mistral adapters are tested against a mocked `fetch`, not a
 ## Tests
 
 ```bash
-npm test          # 51 tests, no network
+npm test          # 53 tests, no network
 npm run eval      # measures the agreement heuristic on eval/claim_pairs.json
 ```
 

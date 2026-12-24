@@ -11,6 +11,28 @@ test("slugify creates safe, bounded directory names", () => {
   assert.ok(slugify("x".repeat(100)).length <= 60);
 });
 
+test("slugify keeps non-Latin questions and long questions apart", () => {
+  assert.equal(slugify("Стоит ли учить Rust?"), "стоит-ли-учить-rust");
+  assert.equal(slugify("東京の家賃は?"), "東京の家賃は");
+  assert.equal(slugify("Cafe\u0301 prices"), slugify("Caf\u00e9 prices"));
+  assert.equal(slugify("../?!"), "research");
+  const long = "Should cities require landlords to disclose utility activation risks";
+  const [first, second] = [slugify(`${long} in Berlin?`), slugify(`${long} in Madrid?`)];
+  assert.notEqual(first, second);
+  assert.equal(first, slugify(`${long} in Berlin?`));
+  assert.match(first, /^should-cities-require-landlords-[a-z-]+-[0-9a-f]{8}$/);
+  assert.ok(first.length <= 60);
+});
+
+test("a second non-Latin question does not overwrite the first run", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "research-orchestrator-"));
+  const topics = ["Стоит ли учить Rust?", "Нужен ли городу трамвай?"];
+  const dirs = [];
+  for (const topic of topics) dirs.push((await runResearch(topic, { providers: mockProviders(), outputRoot: root })).outputDir);
+  const saved = await Promise.all(dirs.map(async (dir) => JSON.parse(await fs.readFile(path.join(dir, "manifest.json"), "utf8")).topic));
+  assert.deepEqual(saved, topics);
+});
+
 test("prompts require evidence and disclose assumptions", () => {
   const prompt = buildPrompt("Should cities regulate utility disclosures?", { label: "Critical analysis", instruction: "Challenge assumptions." });
   assert.match(prompt, /ONLY valid JSON/);

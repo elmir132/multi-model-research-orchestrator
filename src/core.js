@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { cacheKey } from "./cache.js";
@@ -40,8 +41,16 @@ export function validatePerspectives(list) {
   });
 }
 
+const MAX_SLUG = 60;
+
+// The slug names the output folder, so different questions must not share one: letters of every
+// script are kept, and a shortened slug ends in a hash of the full one.
 export function slugify(value) {
-  return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "research";
+  const slug = value.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+  const characters = [...slug];
+  if (characters.length <= MAX_SLUG) return slug || "research";
+  const hash = crypto.createHash("sha256").update(slug).digest("hex").slice(0, 8);
+  return `${characters.slice(0, MAX_SLUG - hash.length - 1).join("").replace(/-$/, "")}-${hash}`;
 }
 
 export function buildPrompt(topic, perspective, sources = []) {
